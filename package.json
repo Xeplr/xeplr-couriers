@@ -1,0 +1,39 @@
+{
+  "name": "@xeplr/couriers",
+  "version": "0.0.0",
+  "description": "Indian couriers' tracking updates — Delhivery and Shiprocket — read into one shape: one webhook for every courier, what each status means (manifested, shipped, out for delivery, delivered, RTO, cancelled), the RTO reason, and the update in words",
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "lib/"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "couriers",
+    "logistics",
+    "shipping",
+    "delhivery",
+    "shiprocket",
+    "india",
+    "webhook",
+    "tracking",
+    "xeplr"
+  ],
+  "author": "xeplr",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Xeplr/xeplr-couriers"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "express": "^5.3.0"
+  }
+}
