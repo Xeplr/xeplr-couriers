@@ -1,6 +1,6 @@
 {
   "name": "@xeplr/couriers",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Indian couriers' tracking updates — Delhivery and Shiprocket — read into one shape: one webhook for every courier, what each status means (manifested, shipped, out for delivery, delivered, RTO, cancelled), the RTO reason, and the update in words",
   "main": "index.js",
   "files": [
