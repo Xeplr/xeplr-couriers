@@ -2,7 +2,16 @@
 
 Tracking updates from Indian couriers, read into one shape. Point **Delhivery** and **Shiprocket** at one webhook, and every update comes out with the same fields and one of a few plain steps: manifested, shipped, out for delivery, delivered, RTO, cancelled.
 
-Lifted from a live order desk, where it reads every update both couriers send: Shiprocket's (for every carrier it books: Bluedart, Xpressbees, Delhivery…), Delhivery's B2C push and Delhivery's B2B (freight) push.
+## Tested with Delhivery and Shiprocket
+
+Both couriers have been tested end to end against a live order desk, receiving their real tracking updates:
+
+| Courier | What was tested |
+|---|---|
+| **Delhivery** | The B2C Shipment push and the B2B (freight) push, from manifest to delivery, and returns (RTO) |
+| **Shiprocket** | Its tracking webhook (x-api-key auth) for the carriers it books, Xpressbees among them, from pickup to delivery |
+
+The tests in this package run against the couriers' own sample payloads, plus a Delhivery B2B update captured from a live webhook.
 
 ```
 npm install @xeplr/couriers
