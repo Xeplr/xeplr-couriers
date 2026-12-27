@@ -1,5 +1,6 @@
-// @xeplr/couriers — Indian couriers' tracking updates (Delhivery, Shiprocket),
-// read into one shape and one set of steps. See README.md; the map is CLAUDE.md.
+// @xeplr/couriers — Indian couriers (Delhivery, Shiprocket): their tracking
+// updates read into one shape and one set of steps, and calling them — rates
+// from every account, booking the one chosen. See README.md; the map is CLAUDE.md.
 var text = require('./lib/text');
 var dates = require('./lib/dates');
 var couriers = require('./lib/couriers');
@@ -8,6 +9,7 @@ var status = require('./lib/status');
 var words = require('./lib/words');
 var { readBody } = require('./lib/body');
 var { createWebhook } = require('./lib/webhook');
+var calls = require('./lib/calls');
 
 module.exports = {
   // reading an update
@@ -33,6 +35,11 @@ module.exports = {
   dayLabel: dates.dayLabel,
   tidyText: text.tidyText,
   tidyId: text.tidyId,
+  // calling couriers: rates, booking, a login check
+  rates: calls.rates,
+  book: calls.book,
+  checkAccount: calls.check,
+  registerCaller: calls.registerCaller,
   // the couriers
   registerCourier: couriers.registerCourier,
   couriers: couriers.couriers,
