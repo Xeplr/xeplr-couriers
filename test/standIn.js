@@ -32,6 +32,7 @@ function start() {
       }
       if (p.indexOf('/v1/external/') === 0) {
         if (state.expireOnce) { state.expireOnce = false; return send(401, { message: 'Token has expired' }); }
+        if (state.forbidden) return send(403, { message: 'Unauthorized! You do not have the required permissions.' });
         if (req.headers.authorization !== 'Bearer ' + state.srToken) return send(401, { message: 'Unauthenticated.' });
         if (p === '/v1/external/settings/company/pickup') return send(200, { data: { shipping_address: [PICKUP, { pickup_location: 'Godown 2', pin_code: 122001 }] } });
         if (p === '/v1/external/courier/serviceability/') {
@@ -60,6 +61,7 @@ function start() {
 
       // ── Delhivery ──
       if (req.headers.authorization !== 'Token ' + DL_TOKEN) return send(401, { detail: 'Invalid token.' });
+      if (state.dlDown) return send(503, 'Service Unavailable');
       if (p === '/c/api/pin-codes/json/') {
         var pin = q.get('filter_codes');
         return send(200, { delivery_codes: SERVED[pin] ? [{ postal_code: Object.assign({ pin: Number(pin) }, SERVED[pin]) }] : [] });

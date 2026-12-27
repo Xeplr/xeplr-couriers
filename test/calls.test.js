@@ -168,3 +168,14 @@ test('registerCaller adds a courier; one without its calls is refused', async fu
   var out = await couriers.rates({ accounts: [{ courier: 'local', login: { pickupPin: '110028' } }, SR], parcel: PARCEL });
   assert.deepEqual([out.rates[0].name, out.rates[0].cheapest, out.rates[0].fastest], ['Bike', true, true]);
 });
+
+test('a courier refusing with its own words: Shiprocket without permission, Delhivery down', async function() {
+  api.forbidden = true;
+  api.dlDown = true;
+  try {
+    var out = await couriers.rates({ accounts: [SR, DL], parcel: PARCEL });
+    assert.deepEqual(out.problems.map(function(p) { return p.code; }), ['COURIER_LOGIN', 'COURIER_REFUSED']);
+    assert.match(out.problems[0].message, /Shiprocket refused the login \(Unauthorized! You do not have the required permissions\.\)/);
+    assert.match(out.problems[1].message, /Delhivery refused the pin code check: Service Unavailable/);
+  } finally { api.forbidden = false; api.dlDown = false; }
+});
