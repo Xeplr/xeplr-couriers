@@ -1,6 +1,9 @@
 # @xeplr/couriers
 
-Tracking updates from Indian couriers, read into one shape. Point **Delhivery** and **Shiprocket** at one webhook, and every update comes out with the same fields and one of a few plain steps: manifested, shipped, out for delivery, delivered, RTO, cancelled.
+Indian couriers, **Delhivery** and **Shiprocket**, in one shape:
+
+- **Tracking.** Point both at one webhook. Every update comes out with the same fields and one of a few plain steps: manifested, shipped, out for delivery, delivered, RTO or cancelled.
+- **Calling them.** Get rates from every account side by side, then book the one you choose (AWB, pickup and label). See [Rates and booking](#rates-and-booking).
 
 ## Tested with Delhivery and Shiprocket
 
@@ -125,10 +128,68 @@ couriers.registerCourier({
 
 A courier's formats are tried before Shiprocket's, which is the catch-all for any body nobody else claims. Registering a name again replaces it. `couriers()` lists them in the order tried; `courierOf(name)` finds one.
 
+## Rates and booking
+
+**Rates** come from every courier account at once. Shiprocket gives one row per carrier it books (DTDC, Xpressbees, Blue Dart…), and Delhivery gives Surface and Express. **Booking** then uses the row you choose.
+
+```js
+var couriers = require('@xeplr/couriers');
+
+var accounts = [
+  { courier: 'shiprocket', label: 'Shiprocket', login: { email, password, pickupLocation: 'Main warehouse', pickupPin: '110028' } },
+  { courier: 'delhivery',  label: 'Delhivery',  login: { token, warehouseName: 'Main warehouse', pickupPin: '110028', staging: false } }
+];
+
+var { rates, problems } = await couriers.rates({
+  accounts,
+  parcel: { toPin: '700016', weightKg: 1.4, lengthCm: 30, widthCm: 20, heightCm: 12, cod: false, value: 2450 },
+  signal            // optional: stops every call
+});
+// rates: [{ courier, via, serviceId, name, mode: 'surface'|'air', price, etaDays, cod, account, cheapest?, fastest? }], cheapest first
+// problems: [{ courier, label, code, message }]: a courier that failed; the others still answer
+
+var booked = await couriers.book({
+  account: accounts[0], choice: rates[0],
+  shipment: { orderId: '#1042', to: { name, phone, email, address, city, state, pin },
+              items: [{ name, sku, units, price }], value: 2450, cod: false,
+              parcel: { weightKg: 1.4, lengthCm: 30, widthCm: 20, heightCm: 12 } }
+});
+// → { courier, awb, carrier, shipmentId, courierOrderId, labelUrl }
+
+await couriers.checkAccount(accounts[0]);   // a connection's Test: a sentence, or throws one
+```
+
+**Where the parcel leaves from.** Each login carries its warehouse, under the name that courier registered it:
+
+| Courier | Login | Warehouse |
+|---|---|---|
+| Shiprocket | `email`, `password`: an API user (Settings → API) | `pickupLocation`: the pickup address's name (Settings → Pickup addresses). `checkAccount` finds it and checks its pin |
+| Delhivery | `token` (One panel → Settings → API setup); `staging: true` for the test system | `warehouseName`: as registered with Delhivery. Delhivery cannot list warehouses, so the first booking checks it |
+
+Both also need `pickupPin`, the warehouse's pin code; rates are asked from there. In Xeplr apps these logins are `@xeplr/connections`' **Shiprocket** and **Delhivery** connections.
+
+**What a booking does:**
+- **Shiprocket:** it makes the order, takes the chosen carrier's AWB, asks for the pickup and gets the label. If a step fails after the order exists, it refuses with `COURIER_PARTLY_BOOKED` and `err.shipmentId`, so nobody books it twice.
+- **Delhivery:** it makes the shipment, which gives the AWB at once, then gets the label. Delhivery picks up on its usual schedule.
+
+**Rules:**
+- **Parcels only.** Only a parcel to a customer is booked for now. `type: 'freight'` and `type: 'return'` are refused by name (`COURIER_TYPE_NOT_YET`) rather than booked the wrong way.
+- **Checked first.** The parcel and the shipment are checked before anything is sent, and the refusal says what is missing (`COURIER_BAD_PARCEL`, `COURIER_BAD_SHIPMENT`).
+- **No serving courier.** A pin no courier serves gives no rates and no problem. Delhivery is left out of cash-on-delivery rates where it takes no cash.
+- **Stoppable.** Every call takes the caller's `signal` and a time limit (`timeoutMs`, default 20 s).
+- **Codes:**
+  - `COURIER_LOGIN` (sign-in refused), `COURIER_REFUSED` (the courier refused, with its own reason), `COURIER_NO_WAREHOUSE`, `COURIER_PIN_MISMATCH`, `COURIER_PIN`;
+  - `COURIER_TIMEOUT`, `COURIER_UNREACHABLE`, `STOPPED`;
+  - `COURIER_UNKNOWN`, `COURIER_NO_PICKUP_PIN`, `COURIER_NO_ACCOUNTS`, `COURIER_BAD_CHOICE`.
+- **Shiprocket's token** is kept in the process for 9 days (Shiprocket allows 10). A 401 signs in again once, and so does a changed password.
+- **More couriers:** `couriers.registerCaller({ name, label, rates, book, check })` adds one.
+
+**Tested** against a local server with both couriers' documented paths and answers (`test/standIn.js`), not against live accounts yet.
+
 ## Tests
 
 ```
 npm test
 ```
 
-They run against the couriers' own sample payloads, and the webhook on a real HTTP server.
+They run against the couriers' own sample payloads and the webhook on a real HTTP server. Rates and booking run against a local stand-in for both couriers' APIs (`test/calls.test.js`).
