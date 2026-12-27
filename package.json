@@ -1,6 +1,6 @@
 {
   "name": "@xeplr/couriers",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Indian couriers — Delhivery and Shiprocket: rates from every account side by side, booking the chosen one (AWB, pickup, label), and their tracking updates read into one shape: one webhook, what each status means, the RTO reason, the update in words",
   "main": "index.js",
   "files": [
